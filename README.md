@@ -1,8 +1,20 @@
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+![Docker](https://img.shields.io/badge/Docker-Supported-blue)
+![LLM](https://img.shields.io/badge/LLM-Ollama-green)
+![RAG](https://img.shields.io/badge/RAG-ChromaDB-orange)
+![CI](https://img.shields.io/badge/CI-GitHub_Actions-black)
+
 # Orbit Assistant AI
 
 AI-powered Telegram assistant with long-term memory, local LLM integration and Retrieval-Augmented Generation (RAG).
 
 ## Features
+
+- PDF Upload and Text Extraction
+- ChromaDB Vector Store
+- Semantic Search with Embeddings
+- Docker / Docker Compose Support
+- GitHub Actions CI
 
 * Telegram Bot Interface
 * Conversation Memory (SQLite)
@@ -14,6 +26,12 @@ AI-powered Telegram assistant with long-term memory, local LLM integration and R
 * Persistent Chat History
 
 ## Tech Stack
+
+- ChromaDB
+- sentence-transformers
+- pypdf
+- Docker
+- GitHub Actions
 
 * Python 3.14
 * aiogram
@@ -116,11 +134,12 @@ What can AI agents use?
 * [x] Add Notes via Telegram
 * [x] Knowledge Source Listing
 * [ ] TXT Upload via Telegram
-* [ ] PDF Upload Support
-* [ ] Semantic Search
-* [ ] ChromaDB Integration
 * [ ] Web Interface
-* [ ] Docker Support
+- [x] PDF Upload Support
+- [x] Semantic Search
+- [x] ChromaDB Integration
+- [x] Docker Support
+- [x] GitHub Actions CI
 
 ## Future Improvements
 
