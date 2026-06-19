@@ -1,0 +1,3 @@
+SQL is used to query and manage relational databases.
+Common SQL operations include SELECT, INSERT, UPDATE, DELETE, JOIN, GROUP BY and filtering with WHERE.
+Analytical SQL often uses aggregation, CTEs and window functions.

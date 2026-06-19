@@ -1,0 +1,2 @@
+Python is a high-level programming language used for backend development, automation, data processing, AI and scripting.
+It has a large ecosystem of libraries and is commonly used with FastAPI, SQLAlchemy, pandas and machine learning tools.
