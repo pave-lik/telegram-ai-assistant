@@ -11,9 +11,10 @@ from app.database import init_db
 from app.database import save_message
 from app.database import get_last_messages
 from app.llm import generate_response
-from app.rag import build_context
 from app.rag import get_sources
 from app.rag import add_note
+from app.vector_store import rebuild_vector_store
+from app.vector_store import build_semantic_context
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -87,6 +88,23 @@ async def sources_handler(message: Message):
     await message.answer(text)
 
 
+@dp.message(F.text == "/reindex")
+async def reindex_handler(message: Message):
+    await message.answer("Rebuilding vector index...")
+
+    try:
+        count = rebuild_vector_store()
+    except Exception as e:
+        await message.answer(
+            f"Reindex error: {e}"
+        )
+        return
+
+    await message.answer(
+        f"Vector index rebuilt. Documents indexed: {count}"
+    )
+
+
 @dp.message(F.document)
 async def document_handler(message: Message):
     document = message.document
@@ -130,7 +148,7 @@ async def text_handler(message: Message):
         content=text
     )
 
-    knowledge_context = build_context(text)
+    knowledge_context = build_semantic_context(text)
 
     last_messages = get_last_messages(
         user_id=user_id,
