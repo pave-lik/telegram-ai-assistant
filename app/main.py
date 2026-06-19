@@ -3,6 +3,8 @@ import asyncio
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart
 from aiogram.types import Message
+from pathlib import Path
+from app.pdf_loader import save_pdf_as_text
 
 from app.config import BOT_TOKEN
 from app.database import init_db
@@ -83,6 +85,38 @@ async def sources_handler(message: Message):
         text += f"- {file}\n"
 
     await message.answer(text)
+
+
+@dp.message(F.document)
+async def document_handler(message: Message):
+    document = message.document
+
+    if not document.file_name.lower().endswith(".pdf"):
+        await message.answer(
+            "Please upload a PDF file."
+        )
+        return
+
+    file = await bot.get_file(document.file_id)
+
+    temp_path = Path("knowledge") / document.file_name
+
+    await bot.download_file(
+        file.file_path,
+        destination=temp_path
+    )
+
+    try:
+        saved_txt = save_pdf_as_text(temp_path)
+    except Exception as e:
+        await message.answer(
+            f"PDF processing error: {e}"
+        )
+        return
+
+    await message.answer(
+        f"PDF added to knowledge base: {saved_txt}"
+    )
 
 
 @dp.message(F.text)
