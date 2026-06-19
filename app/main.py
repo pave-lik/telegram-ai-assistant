@@ -8,9 +8,17 @@ from app.config import BOT_TOKEN
 from app.database import init_db
 from app.database import save_message
 from app.database import get_last_messages
+from app.llm import generate_response
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
+
+
+SYSTEM_PROMPT = (
+    "You are Orbit Assistant AI, a helpful AI assistant. "
+    "Answer clearly and practically. "
+    "Keep responses concise unless the user asks for details."
+)
 
 
 @dp.message(CommandStart())
@@ -25,7 +33,7 @@ async def start_handler(message: Message):
 
     await message.answer(
         "Hello! I'm Orbit Assistant AI.\n"
-        "I can remember your messages using SQLite."
+        "I can remember context and answer using a local LLM."
     )
 
 
@@ -42,18 +50,37 @@ async def text_handler(message: Message):
 
     last_messages = get_last_messages(
         user_id=user_id,
-        limit=5
+        limit=8
     )
 
-    memory_text = "\n".join(
-        f"{i + 1}. [{role}] {content}"
-        for i, (role, content, created_at) in enumerate(last_messages)
+    messages = [
+        {
+            "role": "system",
+            "content": SYSTEM_PROMPT
+        }
+    ]
+
+    for role, content, created_at in last_messages:
+        if role in ["user", "assistant"]:
+            messages.append({
+                "role": role,
+                "content": content
+            })
+
+    await message.answer("Thinking...")
+
+    try:
+        ai_answer = generate_response(messages)
+    except Exception as e:
+        ai_answer = f"LLM error: {e}"
+
+    save_message(
+        user_id=user_id,
+        role="assistant",
+        content=ai_answer
     )
 
-    await message.answer(
-        "I remember your last messages:\n\n"
-        f"{memory_text}"
-    )
+    await message.answer(ai_answer)
 
 
 async def main():
