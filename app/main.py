@@ -10,6 +10,7 @@ from app.database import save_message
 from app.database import get_last_messages
 from app.llm import generate_response
 from app.rag import build_context
+from app.rag import get_sources
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -37,6 +38,25 @@ async def start_handler(message: Message):
         "Hello! I'm Orbit Assistant AI.\n"
         "I can remember context and answer using a local LLM + knowledge base."
     )
+
+
+@dp.message(F.text == "/sources")
+async def sources_handler(message: Message):
+
+    files = get_sources()
+
+    if not files:
+        await message.answer(
+            "Knowledge base is empty."
+        )
+        return
+
+    text = "Knowledge Base:\n\n"
+
+    for file in files:
+        text += f"- {file}\n"
+
+    await message.answer(text)
 
 
 @dp.message(F.text)

@@ -62,3 +62,15 @@ def build_context(query: str) -> str:
         )
 
     return "\n\n---\n\n".join(context_parts)
+
+def get_sources():
+    return [
+        file.name
+        for file in KNOWLEDGE_DIR.glob("*.txt")
+    ]
+
+def get_sources():
+    return [
+        file.name
+        for file in KNOWLEDGE_DIR.glob("*.txt")
+    ]
