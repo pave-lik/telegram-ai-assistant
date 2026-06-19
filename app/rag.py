@@ -69,8 +69,13 @@ def get_sources():
         for file in KNOWLEDGE_DIR.glob("*.txt")
     ]
 
-def get_sources():
-    return [
-        file.name
-        for file in KNOWLEDGE_DIR.glob("*.txt")
-    ]
+def add_note(filename: str, content: str) -> str:
+    safe_name = filename.strip().replace(" ", "_")
+
+    if not safe_name.endswith(".txt"):
+        safe_name += ".txt"
+
+    file_path = KNOWLEDGE_DIR / safe_name
+    file_path.write_text(content, encoding="utf-8")
+
+    return file_path.name

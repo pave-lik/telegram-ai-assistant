@@ -11,6 +11,7 @@ from app.database import get_last_messages
 from app.llm import generate_response
 from app.rag import build_context
 from app.rag import get_sources
+from app.rag import add_note
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -37,6 +38,31 @@ async def start_handler(message: Message):
     await message.answer(
         "Hello! I'm Orbit Assistant AI.\n"
         "I can remember context and answer using a local LLM + knowledge base."
+    )
+
+
+@dp.message(F.text.startswith("/add_note"))
+async def add_note_handler(message: Message):
+    text = message.text
+
+    parts = text.split(maxsplit=2)
+
+    if len(parts) < 3:
+        await message.answer(
+            "Usage:\n"
+            "/add_note filename note text"
+        )
+        return
+
+    _, filename, content = parts
+
+    saved_file = add_note(
+        filename=filename,
+        content=content
+    )
+
+    await message.answer(
+        f"Note saved to knowledge base: {saved_file}"
     )
 
 
