@@ -15,6 +15,9 @@ from app.rag import get_sources
 from app.rag import add_note
 from app.vector_store import rebuild_vector_store
 from app.vector_store import build_semantic_context
+from dotenv import load_dotenv
+
+load_dotenv()
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()

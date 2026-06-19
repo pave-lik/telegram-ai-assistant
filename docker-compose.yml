@@ -1,0 +1,11 @@
+services:
+  orbit-assistant:
+    build: .
+    container_name: orbit-assistant-ai
+    env_file:
+      - .env
+    volumes:
+      - ./knowledge:/app/knowledge
+      - ./chroma_db:/app/chroma_db
+      - ./assistant.db:/app/assistant.db
+    restart: unless-stopped
