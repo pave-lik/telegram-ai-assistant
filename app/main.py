@@ -9,6 +9,7 @@ from app.database import init_db
 from app.database import save_message
 from app.database import get_last_messages
 from app.llm import generate_response
+from app.rag import build_context
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -17,7 +18,8 @@ dp = Dispatcher()
 SYSTEM_PROMPT = (
     "You are Orbit Assistant AI, a helpful AI assistant. "
     "Answer clearly and practically. "
-    "Keep responses concise unless the user asks for details."
+    "Use provided knowledge context when it is relevant. "
+    "If the knowledge context does not contain the answer, say that directly."
 )
 
 
@@ -33,7 +35,7 @@ async def start_handler(message: Message):
 
     await message.answer(
         "Hello! I'm Orbit Assistant AI.\n"
-        "I can remember context and answer using a local LLM."
+        "I can remember context and answer using a local LLM + knowledge base."
     )
 
 
@@ -48,6 +50,8 @@ async def text_handler(message: Message):
         content=text
     )
 
+    knowledge_context = build_context(text)
+
     last_messages = get_last_messages(
         user_id=user_id,
         limit=8
@@ -59,6 +63,15 @@ async def text_handler(message: Message):
             "content": SYSTEM_PROMPT
         }
     ]
+
+    if knowledge_context:
+        messages.append({
+            "role": "system",
+            "content": (
+                "Knowledge context:\n"
+                f"{knowledge_context}"
+            )
+        })
 
     for role, content, created_at in last_messages:
         if role in ["user", "assistant"]:

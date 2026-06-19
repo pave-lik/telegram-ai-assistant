@@ -1,0 +1,64 @@
+from pathlib import Path
+
+
+KNOWLEDGE_DIR = Path("knowledge")
+
+
+def load_documents() -> list[dict]:
+    documents = []
+
+    for file_path in KNOWLEDGE_DIR.glob("*.txt"):
+        text = file_path.read_text(encoding="utf-8")
+
+        documents.append({
+            "source": file_path.name,
+            "content": text
+        })
+
+    return documents
+
+
+def search_knowledge(query: str, limit: int = 3) -> list[dict]:
+    documents = load_documents()
+    query_words = set(query.lower().split())
+
+    scored_docs = []
+
+    for doc in documents:
+        content_lower = doc["content"].lower()
+
+        score = sum(
+            1
+            for word in query_words
+            if word in content_lower
+        )
+
+        if score > 0:
+            scored_docs.append({
+                "source": doc["source"],
+                "content": doc["content"],
+                "score": score
+            })
+
+    scored_docs.sort(
+        key=lambda x: x["score"],
+        reverse=True
+    )
+
+    return scored_docs[:limit]
+
+
+def build_context(query: str) -> str:
+    results = search_knowledge(query)
+
+    if not results:
+        return ""
+
+    context_parts = []
+
+    for item in results:
+        context_parts.append(
+            f"Source: {item['source']}\n{item['content']}"
+        )
+
+    return "\n\n---\n\n".join(context_parts)

@@ -1,0 +1,4 @@
+FastAPI is a modern Python web framework for building APIs.
+It is fast, easy to use, and supports automatic interactive documentation.
+FastAPI uses Pydantic for data validation and Starlette for web handling.
+Uvicorn is commonly used to run FastAPI applications.
