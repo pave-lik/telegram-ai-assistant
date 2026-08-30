@@ -1,13 +1,12 @@
 import ollama
 
-
-MODEL_NAME = "llama3.1:8b"
+from app.config import OLLAMA_MODEL
 
 
 def generate_response(messages: list[dict]) -> str:
     response = ollama.chat(
-        model=MODEL_NAME,
-        messages=messages
+        model=OLLAMA_MODEL,
+        messages=messages,
     )
 
     return response["message"]["content"]

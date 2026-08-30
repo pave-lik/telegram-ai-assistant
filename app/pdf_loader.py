@@ -1,8 +1,6 @@
 from pathlib import Path
+
 from pypdf import PdfReader
-
-
-KNOWLEDGE_DIR = Path("knowledge")
 
 
 def save_pdf_as_text(pdf_path: Path) -> str:
@@ -17,8 +15,11 @@ def save_pdf_as_text(pdf_path: Path) -> str:
 
     extracted_text = "\n\n".join(text_parts)
 
+    if not extracted_text.strip():
+        raise ValueError("The PDF contains no extractable text")
+
     txt_filename = pdf_path.stem + ".txt"
-    txt_path = KNOWLEDGE_DIR / txt_filename
+    txt_path = pdf_path.with_name(txt_filename)
 
     txt_path.write_text(extracted_text, encoding="utf-8")
 

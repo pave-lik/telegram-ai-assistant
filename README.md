@@ -1,154 +1,195 @@
-![Python](https://img.shields.io/badge/Python-3.12-blue)
-![Docker](https://img.shields.io/badge/Docker-Supported-blue)
-![LLM](https://img.shields.io/badge/LLM-Ollama-green)
-![RAG](https://img.shields.io/badge/RAG-ChromaDB-orange)
-![CI](https://img.shields.io/badge/CI-GitHub_Actions-black)
-
 # Orbit Assistant AI
 
-AI-powered Telegram assistant with long-term memory, local LLM integration and Retrieval-Augmented Generation (RAG).
+A Telegram assistant that combines conversation history, a local Ollama model, and retrieval-augmented generation (RAG). Users can ask questions against a local text knowledge base, add notes, upload text-based PDFs, and rebuild a persistent ChromaDB index from Telegram.
 
-## Features
+The project is intentionally local-first: the language model runs through Ollama, messages are stored in SQLite, and embeddings are persisted in ChromaDB.
 
-- PDF Upload and Text Extraction
-- ChromaDB Vector Store
-- Semantic Search with Embeddings
-- Docker / Docker Compose Support
-- GitHub Actions CI
+## Implemented features
 
-* Telegram Bot Interface
-* Conversation Memory (SQLite)
-* Local LLM via Ollama
-* Multi-document Knowledge Base
-* RAG (Retrieval-Augmented Generation)
-* Knowledge Source Inspection
-* Add Notes via Telegram Commands
-* Persistent Chat History
-
-## Tech Stack
-
-- ChromaDB
-- sentence-transformers
-- pypdf
-- Docker
-- GitHub Actions
-
-* Python 3.14
-* aiogram
-* SQLite
-* Ollama
-* Llama 3.1 8B
-* Git
-
-## Project Structure
-
-```text
-app/
-├── config.py
-├── database.py
-├── llm.py
-├── main.py
-├── models.py
-└── rag.py
-
-knowledge/
-├── fastapi_notes.txt
-├── python_notes.txt
-├── sql_notes.txt
-└── docker_notes.txt
-```
+- Telegram bot built with aiogram 3
+- Local LLM responses through Ollama (`llama3.1:8b` by default)
+- Per-user conversation history in SQLite
+- RAG over `.txt` knowledge documents
+- Semantic search with Sentence Transformers and ChromaDB
+- PDF text extraction with pypdf
+- PDF uploads and custom notes from Telegram
+- Automatic vector-index rebuild after an upload or note
+- Manual source listing and reindexing commands
+- Docker Compose setup and GitHub Actions checks
 
 ## Architecture
 
 ```text
-User
-  ↓
-Telegram Bot
-  ↓
-SQLite Memory
-  ↓
-Knowledge Search (RAG)
-  ↓
-Ollama (Llama 3.1)
-  ↓
-AI Response
+Telegram user
+    |
+    v
+aiogram handlers ---------> SQLite conversation history
+    |
+    +----> PDF/text ingestion ----> knowledge/*.txt
+    |                                  |
+    |                                  v
+    +----> semantic query --------> ChromaDB
+    |                                  |
+    +<--------- retrieved context <----+
+    |
+    v
+Ollama chat API (local LLM)
+    |
+    v
+Telegram response
 ```
 
-## Supported Commands
+The current index stores one embedding per text file. This is suitable for the small sample knowledge base included here; chunking larger documents is listed as a future improvement rather than presented as an existing capability.
 
-### Start Bot
+## Technology
+
+- Python 3.12
+- aiogram, Ollama Python client
+- SQLite
+- ChromaDB and `sentence-transformers/all-MiniLM-L6-v2`
+- pypdf
+- pytest, Ruff, GitHub Actions
+- Docker and Docker Compose
+
+## Project structure
 
 ```text
-/start
+app/
+├── config.py          # environment and filesystem configuration
+├── database.py        # SQLite message persistence
+├── llm.py             # Ollama chat call
+├── main.py            # Telegram handlers and polling entry point
+├── pdf_loader.py      # PDF text extraction
+├── rag.py             # text sources, notes, and keyword fallback utilities
+└── vector_store.py    # embeddings, ChromaDB indexing, semantic retrieval
+knowledge/             # versioned sample text documents
+tests/                 # unit tests for persistence and ingestion
+.github/workflows/     # CI configuration
 ```
 
-### Show Knowledge Sources
+Runtime uploads, the SQLite database, ChromaDB files, `.env`, caches, and PDFs are ignored by Git.
 
-```text
-/sources
+## Prerequisites
+
+- Python 3.12
+- A Telegram bot token created with [BotFather](https://t.me/BotFather)
+- [Ollama](https://ollama.com/) installed and running
+
+## Local setup
+
+1. Create and activate a virtual environment:
+
+   ```bash
+   python3.12 -m venv .venv
+   source .venv/bin/activate
+   ```
+
+2. Install dependencies:
+
+   ```bash
+   python -m pip install --upgrade pip
+   pip install -r requirements.txt
+   ```
+
+3. Create the local configuration:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Set `BOT_TOKEN` in `.env`. Do not commit this file.
+
+4. Start Ollama and download the configured model:
+
+   ```bash
+   ollama serve
+   ollama pull llama3.1:8b
+   ```
+
+   If Ollama already runs as a service, only the `pull` command is needed. To use a different installed model, set `OLLAMA_MODEL` in `.env`.
+
+5. Start the bot:
+
+   ```bash
+   python -m app.main
+   ```
+
+The first semantic-search or indexing operation downloads the `all-MiniLM-L6-v2` embedding model. Run `/reindex` once after setup to index the versioned sample documents.
+
+## Telegram commands and RAG workflow
+
+| Command or action | Behaviour |
+| --- | --- |
+| `/start` | Introduces the assistant and initializes normal interaction |
+| `/sources` | Lists text files available to the knowledge base |
+| `/add_note filename content` | Saves a text note and rebuilds the vector index |
+| `/reindex` | Rebuilds ChromaDB from all available text sources |
+| Upload a PDF | Extracts text, saves it locally, and rebuilds the index |
+| Send normal text | Retrieves semantic context and sends it with recent history to Ollama |
+
+PDF ingestion uses text extraction, not OCR. Scanned image-only PDFs are rejected with an explanatory error. Uploaded PDFs and their extracted text live under `knowledge/uploads/` and are intentionally excluded from version control.
+
+## Docker Compose
+
+Prepare `.env`, make sure Ollama is running on the host, then run:
+
+```bash
+docker compose up --build
 ```
 
-### Add Knowledge Note
+Compose mounts these runtime paths:
 
-```text
-/add_note filename content
+- `knowledge/` for sample documents and local uploads
+- `chroma_db/` for the persistent vector index
+- `data/` for the SQLite database
+
+Inside the container, `OLLAMA_HOST` defaults to `http://host.docker.internal:11434`. Override it in the shell or `.env` when Ollama runs elsewhere. On Linux, Compose maps `host.docker.internal` to the host gateway.
+
+Stop the service with:
+
+```bash
+docker compose down
 ```
 
-Example:
+The mounted runtime directories remain on disk after the container stops.
 
-```text
-/add_note ai_agents AI agents can use tools and memory.
+## Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `BOT_TOKEN` | required | Telegram bot token |
+| `OLLAMA_MODEL` | `llama3.1:8b` | Ollama model name |
+| `OLLAMA_HOST` | Ollama client default | Ollama API URL |
+| `DB_PATH` | `assistant.db` in the project root | SQLite file location |
+| `KNOWLEDGE_DIR` | `knowledge/` | Text knowledge directory |
+| `CHROMA_DIR` | `chroma_db/` | Persistent ChromaDB directory |
+
+## Tests and quality checks
+
+Install development dependencies and run the same checks as CI:
+
+```bash
+pip install -r requirements-dev.txt
+ruff check app tests
+ruff format --check app tests
+pytest
+python -m compileall -q app
 ```
 
-## Knowledge Base
+The tests avoid Telegram, Ollama, model downloads, and production runtime data. CI runs on Python 3.12 for every push and pull request.
 
-The assistant can search across multiple knowledge files:
+## Current limitations and future improvements
 
-* FastAPI
-* Python
-* SQL
-* Docker
-* Custom notes added through Telegram
+- Split long documents into chunks and return narrower citations instead of embedding one complete file at a time.
+- Add OCR for image-only PDFs.
+- Add access controls for knowledge-management commands in multi-user deployments.
+- Move blocking ingestion and inference work to a dedicated job queue for larger workloads.
+- Add integration tests against disposable ChromaDB and mocked Telegram updates.
+- Add a web interface if a second client is needed.
 
-## Example Questions
+## Security and data handling
 
-```text
-What is FastAPI?
-```
-
-```text
-What is SQL used for?
-```
-
-```text
-What can AI agents use?
-```
-
-## Roadmap
-
-* [x] Telegram Bot
-* [x] SQLite Memory
-* [x] Ollama Integration
-* [x] Local LLM
-* [x] Multi-document RAG
-* [x] Add Notes via Telegram
-* [x] Knowledge Source Listing
-* [ ] TXT Upload via Telegram
-* [ ] Web Interface
-- [x] PDF Upload Support
-- [x] Semantic Search
-- [x] ChromaDB Integration
-- [x] Docker Support
-- [x] GitHub Actions CI
-
-## Future Improvements
-
-* PDF ingestion
-* Vector database support
-* Semantic search
-* Agent tools
-* Web UI
-* Multi-user knowledge bases
-
-```
-```
+- Keep Telegram tokens and other secrets only in `.env` or a secret manager.
+- Treat `assistant.db`, `knowledge/uploads/`, and `chroma_db/` as private runtime data.
+- The bot sends prompts to the configured Ollama server; with the default local setup, model inference does not require a hosted LLM API.
+- Before publishing a fork, inspect both tracked files and Git history for secrets or personal documents.
